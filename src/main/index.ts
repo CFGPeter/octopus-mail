@@ -15,6 +15,7 @@ const PROTOCOL = 'octopus-mail'
 let win: BrowserWindow | null = null
 let tray: Tray | null = null
 let quitting = false
+let pendingDeepLink: string | null = null
 
 // Test/demo profiles (OCTO_HOME) get their own Chromium profile and single-instance lock,
 // so they never collide with — or wake up — the installed app running on the real profile.
@@ -45,10 +46,24 @@ if (isolatedProfile) {
   app.setAsDefaultProtocolClient(PROTOCOL)
 }
 
+// macOS delivers octopus-mail:// links via open-url (including before app.whenReady)
+app.on('open-url', (e, url) => {
+  e.preventDefault()
+  if (win && !win.isDestroyed()) {
+    showWindow()
+    openDeepLink(url)
+  } else {
+    pendingDeepLink = url
+  }
+})
+
 /** Tray images: ICO on Windows, PNG elsewhere (Linux/macOS trays cannot read ICO). */
-function trayIcon(unread: boolean): string {
+function trayIcon(unread: boolean): Electron.NativeImage {
   const base = unread ? 'tray-unread' : 'tray'
-  return iconPath(process.platform === 'win32' ? `${base}.ico` : `${base}.png`)
+  const file = iconPath(process.platform === 'win32' ? `${base}.ico` : `${base}.png`)
+  if (!file) return nativeImage.createEmpty()
+  const img = nativeImage.createFromPath(file)
+  return process.platform === 'darwin' ? img.resize({ width: 18, height: 18 }) : img
 }
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'octo-cid', privileges: { standard: true, secure: true, supportFetchAPI: true, bypassCSP: false } }])
@@ -97,6 +112,9 @@ function createWindow(show = true): void {
       e.preventDefault()
       win?.hide()
     }
+  })
+  win.on('closed', () => {
+    win = null
   })
   // every link from an e-mail or the UI opens in the default browser, never inside the app
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -213,7 +231,7 @@ async function updateBadge(): Promise<void> {
   try {
     const n = await backend.unreadCount()
     const icon = trayIcon(n > 0)
-    if (icon) tray?.setImage(icon)
+    if (!icon.isEmpty()) tray?.setImage(icon)
     tray?.setToolTip(n ? t('Octopus Mail — {n} unread', { n }) : 'Octopus Mail')
     send('badge-request', n)
   } catch {
@@ -379,11 +397,26 @@ function registerCidProtocol(): void {
 }
 
 function createTray(): void {
-  const icon = trayIcon(false)
-  tray = new Tray(icon || nativeImage.createEmpty())
+  tray = new Tray(trayIcon(false))
   tray.setToolTip('Octopus Mail')
   buildTrayMenu()
-  tray.on('click', showWindow)
+  if (process.platform !== 'darwin') tray.on('click', showWindow)
+}
+
+function setAppMenu(): void {
+  if (process.platform !== 'darwin') {
+    Menu.setApplicationMenu(null)
+    return
+  }
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      { role: 'appMenu' },
+      { role: 'fileMenu' },
+      { role: 'editMenu' },
+      { role: 'viewMenu' },
+      { role: 'windowMenu' },
+    ]),
+  )
 }
 
 function buildTrayMenu(): void {
@@ -439,11 +472,12 @@ app.whenReady().then(async () => {
   backend.onEvent(forwardEvent)
   backend.onSettingsChanged(applyLanguage)
   applyLanguage()
-  Menu.setApplicationMenu(null)
+  setAppMenu()
   createTray()
-  // started with Windows (--hidden): stay in the tray until the user opens the window
+  // started with the OS (--hidden): stay in the tray until the user opens the window
   createWindow(!process.argv.includes('--hidden'))
-  const link = process.argv.find((a) => a.startsWith(`${PROTOCOL}://`))
+  const link = pendingDeepLink || process.argv.find((a) => a.startsWith(`${PROTOCOL}://`))
+  pendingDeepLink = null
   if (link) win?.webContents.once('did-finish-load', () => openDeepLink(link))
   try {
     await backend.start()
@@ -466,6 +500,10 @@ app.on('will-quit', (e) => {
   void backend.stop().finally(() => app.quit())
 })
 
+app.on('activate', () => {
+  showWindow()
+})
+
 app.on('window-all-closed', () => {
-  if (!backend.settings().minimizeToTray) app.quit()
+  if (process.platform !== 'darwin' && !backend.settings().minimizeToTray) app.quit()
 })

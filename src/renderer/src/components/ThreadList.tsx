@@ -112,13 +112,18 @@ const ThreadRow = memo(function ThreadRow({
       )}
     >
       {th.unread && <span className="absolute left-1.5 top-1/2 h-2 w-2 -translate-y-1/2 rounded-full bg-accent" />}
-      <div className="relative mt-0.5" onClick={(e) => (e.stopPropagation(), onCheck(th, e))}>
+      <div
+        className={cx('group/avatar relative mt-0.5 shrink-0 self-start cursor-pointer', compact ? 'h-[28px] w-[28px]' : 'h-[34px] w-[34px]')}
+        onClick={(e) => (e.stopPropagation(), onCheck(th, e))}
+      >
         {checked ? (
-          <div className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-accent text-accent-fg"><Check size={16} /></div>
+          <div className="flex h-full w-full items-center justify-center rounded-full bg-accent text-accent-fg"><Check size={compact ? 14 : 16} /></div>
         ) : (
           <>
-            <Avatar addr={th.from} size={compact ? 28 : 34} className="group-hover:opacity-0" />
-            <div className="absolute inset-0 hidden items-center justify-center rounded-full border-2 border-line bg-surface group-hover:flex" />
+            <Avatar addr={th.from} size={compact ? 28 : 34} className="transition-opacity group-hover/avatar:opacity-0" />
+            <div className="absolute inset-0 hidden items-center justify-center rounded-full border-2 border-muted/50 bg-surface text-muted group-hover/avatar:flex">
+              <Check size={compact ? 13 : 15} />
+            </div>
           </>
         )}
       </div>

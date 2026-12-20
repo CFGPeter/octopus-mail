@@ -9,7 +9,7 @@
 ### A free, local-first email client with a Smart Inbox, AI and your own home server instead of somebody else's cloud.
 
 [![MIT license](https://img.shields.io/badge/license-MIT-f4c430?style=flat-square)](LICENSE)
-[![Windows · Linux](https://img.shields.io/badge/platform-Windows%20%C2%B7%20Linux-5b4cf0?style=flat-square)](#install)
+[![Windows · macOS · Linux](https://img.shields.io/badge/platform-Windows%20%C2%B7%20macOS%20%C2%B7%20Linux-5b4cf0?style=flat-square)](#install)
 [![MCP](https://img.shields.io/badge/AI%20agents-MCP%20%2B%20CLI-5c4ee5?style=flat-square)](#ai-agents-cli-and-mcp)
 
 <img src="docs/screenshots/desktop.png" alt="Octopus Mail: Smart Inbox and a conversation" width="1100" />
@@ -92,6 +92,8 @@ Spark's public feature set was only the to-do list.
 [Releases](https://github.com/CFGPeter/octopus-mail/releases). The installer is not code-signed yet,
 so Windows SmartScreen shows "Unknown publisher": choose *More info → Run anyway*.
 
+**macOS:** build a `.dmg` / `.zip` from source (see below). Unsigned builds can be opened via *Right-click → Open* (or `xattr -cr "/Applications/Octopus Mail.app"`).
+
 **Linux desktop:** build an AppImage / .deb from source (see below). CI tests every commit on Ubuntu.
 
 **Home server (Raspberry Pi 3/4/5/Zero 2 W with 64-bit Raspberry Pi OS, Debian, Ubuntu):** download
@@ -126,12 +128,13 @@ Requires Node.js 24.
 npm install
 npm run dev           # app with hot reload
 npm run dist          # Windows installer → dist/
+npm run dist:mac      # macOS .dmg + .zip (build on macOS)
 npm run dist:linux    # AppImage + .deb (build on Linux)
 npm run dist:server   # home server archive → dist/
 ```
 
-App data: Windows `%APPDATA%\Octopus Mail`, Linux `~/.config/Octopus Mail`. Passwords and tokens go to
-the system secret store (Windows Credential Manager, GNOME Keyring / KWallet), never to the database.
+App data: Windows `%APPDATA%\Octopus Mail`, macOS `~/Library/Application Support/Octopus Mail`, Linux `~/.config/Octopus Mail`. Passwords and tokens go to
+the system secret store (Windows Credential Manager, macOS Keychain, GNOME Keyring / KWallet), never to the database.
 
 ## AI agents: CLI and MCP
 
