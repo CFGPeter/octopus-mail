@@ -1178,7 +1178,7 @@ function EventEditor({ req, calendars, onClose, onSaved }: { req: EditorReq; cal
               value={quick}
               placeholder={t('e.g. tomorrow 10:00 or “Lunch with Anna fri 13:00”')}
               onChange={(e) => setQuick(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && !e.ctrlKey && (e.preventDefault(), applyQuick())}
+              onKeyDown={(e) => e.key === 'Enter' && !e.ctrlKey && !e.metaKey && (e.preventDefault(), applyQuick())}
             />
           </div>
         </Field>

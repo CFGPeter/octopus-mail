@@ -1,0 +1,4 @@
+#!/bin/sh
+# Octopus Mail CLI / MCP server (installed macOS app): runs the bundled CLI with Electron's built-in Node.
+DIR="$(cd "$(dirname "$0")" && pwd)"
+ELECTRON_RUN_AS_NODE=1 exec "$DIR/Octopus Mail" "$DIR/../Resources/app.asar/out/cli/octo.js" "$@"
